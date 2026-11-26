@@ -324,6 +324,13 @@ namespace reshade
 	};
 
 	/// <summary>
+	/// Returns the path to the ReShade configuration file for the current target application.
+	/// It is stored in the 'reshade_config' folder next to the ReShade DLL and is named after
+	/// the target executable, e.g. 'reshade_config\Endfield.exe'.
+	/// </summary>
+	std::filesystem::path global_config_path();
+
+	/// <summary>
 	/// Global configuration that can be used for general settings that are not specific to an effect runtime instance.
 	/// </summary>
 	ini_file &global_config();

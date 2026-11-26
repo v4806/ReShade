@@ -197,6 +197,10 @@ BEGIN
 42682 "Yes"
 35957 "No"
 25121 "Off\nOn\n"
+60045 "Startup delay"
+48380 "Delay (in seconds) before ReShade starts to interfere with the game after its window has appeared.\nThis can prevent crashes during the initial game startup, while rendering threads and pipelines are not stable yet.\nSet to zero to disable. Takes effect on the next game start."
+6378 "Toggle Upside Down"
+15789 "Flip the rendering upside down, then reload all effects."
 
 END
 

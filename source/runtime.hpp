@@ -269,7 +269,7 @@ namespace reshade
 
 		bool _effects_enabled = true;
 		bool _effects_rendered_this_frame = false;
-		unsigned int _effects_key_data[4] = {};
+		unsigned int _effects_key_data[4] = { 46 }; // Default effects toggle shortcut: Delete
 
 		std::chrono::system_clock::time_point _current_time;
 		uint64_t _frame_count = 0;
@@ -283,9 +283,10 @@ namespace reshade
 		bool _no_reload_on_init = false;
 		bool _performance_mode = false;
 		bool _effect_load_skipping = false;
-		unsigned int _reload_key_data[4] = {};
+		float _startup_delay = 15.0f; // Default delay (in seconds) before ReShade starts to interfere with the game, counted from when the game window appears (can be changed in the settings)
+		unsigned int _reload_key_data[4] = { 45 }; // Default effect reload shortcut: Insert
 
-		std::vector<std::pair<std::string, std::string>> _global_preprocessor_definitions;
+		std::vector<std::pair<std::string, std::string>> _global_preprocessor_definitions = { { "RESHADE_DEPTH_INPUT_IS_UPSIDE_DOWN", "1" } };
 		std::unordered_map<std::string, std::vector<std::pair<std::string, std::string>>> _preset_preprocessor_definitions;
 		std::vector<std::pair<size_t, size_t>> _reload_required_effects;
 
@@ -351,8 +352,8 @@ namespace reshade
 		unsigned int _screenshot_count = 0;
 		unsigned int _screenshot_format = 1;
 		unsigned int _screenshot_jpeg_quality = 90;
-		unsigned int _screenshot_key_data[4] = {};
-		std::filesystem::path _screenshot_sound_path;
+		unsigned int _screenshot_key_data[4] = { 35 }; // Default screenshot shortcut: End
+		std::filesystem::path _screenshot_sound_path = L".\\sound\\camera.wav";
 		std::filesystem::path _screenshot_path;
 		std::string _screenshot_name;
 		std::filesystem::path _screenshot_post_save_command;
@@ -368,8 +369,8 @@ namespace reshade
 		#pragma endregion
 
 		#pragma region Preset Switching
-		unsigned int _prev_preset_key_data[4] = {};
-		unsigned int _next_preset_key_data[4] = {};
+		unsigned int _prev_preset_key_data[4] = { 33 }; // Default previous preset shortcut: Page Up
+		unsigned int _next_preset_key_data[4] = { 34 }; // Default next preset shortcut: Page Down
 		unsigned int _preset_transition_duration = 1000;
 		std::filesystem::path _startup_preset_path;
 		std::filesystem::path _current_preset_path;
@@ -421,7 +422,7 @@ namespace reshade
 
 		bool _show_splash = true;
 		bool _show_overlay = false;
-		unsigned int _show_fps = 2;
+		unsigned int _show_fps = 1;
 		unsigned int _show_clock = false;
 		unsigned int _show_frametime = false;
 		unsigned int _show_preset_name = false;
@@ -436,7 +437,7 @@ namespace reshade
 		unsigned int _overlay_key_data[4];
 		unsigned int _fps_key_data[4] = {};
 		unsigned int _frametime_key_data[4] = {};
-		unsigned int _fps_pos = 1;
+		unsigned int _fps_pos = 3;
 		unsigned int _clock_format = 0;
 		unsigned int _input_processing_mode = 2;
 
@@ -455,7 +456,7 @@ namespace reshade
 
 		#pragma region Overlay Home
 		char _effect_filter[32] = {};
-		bool _variable_editor_tabs = false;
+		bool _variable_editor_tabs = true; // Group effect files with tabs by default
 		bool _auto_save_preset = true;
 		bool _preset_is_modified = false;
 		bool _inherit_current_preset = false;
@@ -474,7 +475,7 @@ namespace reshade
 
 		#pragma region Overlay Settings
 		std::string _selected_language, _current_language;
-		float _font_size = 13.0f;
+		float _font_size = 14.0f;
 		float _editor_font_size = 13.0f;
 		int _style_index = 2;
 		int _editor_style_index = 0;

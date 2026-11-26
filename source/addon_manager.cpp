@@ -210,8 +210,8 @@ void reshade::load_addons()
 		}
 	}
 
-	// Get directory from where to load add-ons from
-	std::filesystem::path addon_search_path = g_reshade_base_path;
+	// Get directory from where to load add-ons from (defaults to the 'Addons' folder next to the ReShade DLL)
+	std::filesystem::path addon_search_path = g_reshade_base_path / L"Addons";
 	if (config.get("ADDON", "AddonPath", addon_search_path))
 		addon_search_path = g_reshade_base_path / addon_search_path;
 

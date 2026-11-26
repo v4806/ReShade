@@ -13,7 +13,7 @@
 
 using reshade::d3d11::to_handle;
 
-D3D11DeviceContext::D3D11DeviceContext(D3D11Device *device, ID3D11DeviceContext  *original) :
+D3D11DeviceContext::D3D11DeviceContext(D3D11Device *device, ID3D11DeviceContext *original) :
 	device_context_impl(device, original)
 {
 	assert(_orig != nullptr && _device != nullptr);
@@ -605,12 +605,12 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::CopySubresourceRegion(ID3D11Resour
 			assert(SrcSubresource == 0 && DstSubresource == 0);
 
 			if (reshade::invoke_addon_event<reshade::addon_event::copy_buffer_region>(
-					this,
-					to_handle(pSrcResource),
-					pSrcBox != nullptr ? pSrcBox->left : 0,
-					to_handle(pDstResource),
-					DstX,
-					pSrcBox != nullptr ? pSrcBox->right - pSrcBox->left : UINT64_MAX))
+				this,
+				to_handle(pSrcResource),
+				pSrcBox != nullptr ? pSrcBox->left : 0,
+				to_handle(pDstResource),
+				DstX,
+				pSrcBox != nullptr ? pSrcBox->right - pSrcBox->left : UINT64_MAX))
 				return;
 		}
 		else
@@ -639,45 +639,45 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::CopySubresourceRegion(ID3D11Resour
 					switch (type)
 					{
 					case D3D11_RESOURCE_DIMENSION_TEXTURE1D:
-						{
-							D3D11_TEXTURE1D_DESC desc;
-							static_cast<ID3D11Texture1D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += 1;
-							dst_box.back += 1;
-						}
-						break;
+					{
+						D3D11_TEXTURE1D_DESC desc;
+						static_cast<ID3D11Texture1D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += 1;
+						dst_box.back += 1;
+					}
+					break;
 					case D3D11_RESOURCE_DIMENSION_TEXTURE2D:
-						{
-							D3D11_TEXTURE2D_DESC desc;
-							static_cast<ID3D11Texture2D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += desc.Height;
-							dst_box.back += 1;
-						}
-						break;
+					{
+						D3D11_TEXTURE2D_DESC desc;
+						static_cast<ID3D11Texture2D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += desc.Height;
+						dst_box.back += 1;
+					}
+					break;
 					case D3D11_RESOURCE_DIMENSION_TEXTURE3D:
-						{
-							D3D11_TEXTURE3D_DESC desc;
-							static_cast<ID3D11Texture3D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += desc.Height;
-							dst_box.back += desc.Depth;
-						}
-						break;
+					{
+						D3D11_TEXTURE3D_DESC desc;
+						static_cast<ID3D11Texture3D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += desc.Height;
+						dst_box.back += desc.Depth;
+					}
+					break;
 					}
 				}
 			}
 
 			if (reshade::invoke_addon_event<reshade::addon_event::copy_texture_region>(
-					this,
-					to_handle(pSrcResource),
-					SrcSubresource,
-					reinterpret_cast<const reshade::api::subresource_box *>(pSrcBox),
-					to_handle(pDstResource),
-					DstSubresource,
-					use_dst_box ? &dst_box : nullptr,
-					reshade::api::filter_mode::min_mag_mip_point))
+				this,
+				to_handle(pSrcResource),
+				SrcSubresource,
+				reinterpret_cast<const reshade::api::subresource_box *>(pSrcBox),
+				to_handle(pDstResource),
+				DstSubresource,
+				use_dst_box ? &dst_box : nullptr,
+				reshade::api::filter_mode::min_mag_mip_point))
 				return;
 		}
 	}
@@ -713,21 +713,21 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::UpdateSubresource(ID3D11Resource *
 				assert(DstSubresource == 0);
 
 				if (reshade::invoke_addon_event<reshade::addon_event::update_buffer_region>(
-						_device,
-						pSrcData,
-						to_handle(pDstResource),
-						pDstBox != nullptr ? pDstBox->left : 0,
-						pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
+					_device,
+					pSrcData,
+					to_handle(pDstResource),
+					pDstBox != nullptr ? pDstBox->left : 0,
+					pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
 					return;
 			}
 			else
 			{
 				if (reshade::invoke_addon_event<reshade::addon_event::update_texture_region>(
-						_device,
-						reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
-						to_handle(pDstResource),
-						DstSubresource,
-						reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
+					_device,
+					reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
+					to_handle(pDstResource),
+					DstSubresource,
+					reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
 					return;
 			}
 		}
@@ -745,21 +745,21 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::UpdateSubresource(ID3D11Resource *
 				assert(DstSubresource == 0);
 
 				if (reshade::invoke_addon_event<reshade::addon_event::update_buffer_region_command>(
-						this,
-						pSrcData,
-						to_handle(pDstResource),
-						pDstBox != nullptr ? pDstBox->left : 0,
-						pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
+					this,
+					pSrcData,
+					to_handle(pDstResource),
+					pDstBox != nullptr ? pDstBox->left : 0,
+					pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
 					return;
 			}
 			else
 			{
 				if (reshade::invoke_addon_event<reshade::addon_event::update_texture_region_command>(
-						this,
-						reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
-						to_handle(pDstResource),
-						DstSubresource,
-						reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
+					this,
+					reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
+					to_handle(pDstResource),
+					DstSubresource,
+					reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
 					return;
 			}
 		}
@@ -1181,12 +1181,12 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::CopySubresourceRegion1(ID3D11Resou
 			assert(SrcSubresource == 0 && DstSubresource == 0);
 
 			if (reshade::invoke_addon_event<reshade::addon_event::copy_buffer_region>(
-					this,
-					to_handle(pSrcResource),
-					pSrcBox != nullptr ? pSrcBox->left : 0,
-					to_handle(pDstResource),
-					DstX,
-					pSrcBox != nullptr ? pSrcBox->right - pSrcBox->left : UINT64_MAX))
+				this,
+				to_handle(pSrcResource),
+				pSrcBox != nullptr ? pSrcBox->left : 0,
+				to_handle(pDstResource),
+				DstX,
+				pSrcBox != nullptr ? pSrcBox->right - pSrcBox->left : UINT64_MAX))
 				return;
 		}
 		else
@@ -1215,45 +1215,45 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::CopySubresourceRegion1(ID3D11Resou
 					switch (type)
 					{
 					case D3D11_RESOURCE_DIMENSION_TEXTURE1D:
-						{
-							D3D11_TEXTURE1D_DESC desc;
-							static_cast<ID3D11Texture1D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += 1;
-							dst_box.back += 1;
-						}
-						break;
+					{
+						D3D11_TEXTURE1D_DESC desc;
+						static_cast<ID3D11Texture1D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += 1;
+						dst_box.back += 1;
+					}
+					break;
 					case D3D11_RESOURCE_DIMENSION_TEXTURE2D:
-						{
-							D3D11_TEXTURE2D_DESC desc;
-							static_cast<ID3D11Texture2D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += desc.Height;
-							dst_box.back += 1;
-						}
-						break;
+					{
+						D3D11_TEXTURE2D_DESC desc;
+						static_cast<ID3D11Texture2D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += desc.Height;
+						dst_box.back += 1;
+					}
+					break;
 					case D3D11_RESOURCE_DIMENSION_TEXTURE3D:
-						{
-							D3D11_TEXTURE3D_DESC desc;
-							static_cast<ID3D11Texture3D *>(pSrcResource)->GetDesc(&desc);
-							dst_box.right += desc.Width;
-							dst_box.bottom += desc.Height;
-							dst_box.back += desc.Depth;
-						}
-						break;
+					{
+						D3D11_TEXTURE3D_DESC desc;
+						static_cast<ID3D11Texture3D *>(pSrcResource)->GetDesc(&desc);
+						dst_box.right += desc.Width;
+						dst_box.bottom += desc.Height;
+						dst_box.back += desc.Depth;
+					}
+					break;
 					}
 				}
 			}
 
 			if (reshade::invoke_addon_event<reshade::addon_event::copy_texture_region>(
-					this,
-					to_handle(pSrcResource),
-					SrcSubresource,
-					reinterpret_cast<const reshade::api::subresource_box *>(pSrcBox),
-					to_handle(pDstResource),
-					DstSubresource,
-					use_dst_box ? &dst_box : nullptr,
-					reshade::api::filter_mode::min_mag_mip_point))
+				this,
+				to_handle(pSrcResource),
+				SrcSubresource,
+				reinterpret_cast<const reshade::api::subresource_box *>(pSrcBox),
+				to_handle(pDstResource),
+				DstSubresource,
+				use_dst_box ? &dst_box : nullptr,
+				reshade::api::filter_mode::min_mag_mip_point))
 				return;
 		}
 	}
@@ -1281,21 +1281,21 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::UpdateSubresource1(ID3D11Resource 
 				assert(DstSubresource == 0);
 
 				if (reshade::invoke_addon_event<reshade::addon_event::update_buffer_region>(
-						_device,
-						pSrcData,
-						to_handle(pDstResource),
-						pDstBox != nullptr ? pDstBox->left : 0,
-						pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
+					_device,
+					pSrcData,
+					to_handle(pDstResource),
+					pDstBox != nullptr ? pDstBox->left : 0,
+					pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
 					return;
 			}
 			else
 			{
 				if (reshade::invoke_addon_event<reshade::addon_event::update_texture_region>(
-						_device,
-						reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
-						to_handle(pDstResource),
-						DstSubresource,
-						reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
+					_device,
+					reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
+					to_handle(pDstResource),
+					DstSubresource,
+					reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
 					return;
 			}
 		}
@@ -1313,21 +1313,21 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::UpdateSubresource1(ID3D11Resource 
 				assert(DstSubresource == 0);
 
 				if (reshade::invoke_addon_event<reshade::addon_event::update_buffer_region_command>(
-						this,
-						pSrcData,
-						to_handle(pDstResource),
-						pDstBox != nullptr ? pDstBox->left : 0,
-						pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
+					this,
+					pSrcData,
+					to_handle(pDstResource),
+					pDstBox != nullptr ? pDstBox->left : 0,
+					pDstBox != nullptr ? pDstBox->right - pDstBox->left : UINT64_MAX))
 					return;
 			}
 			else
 			{
 				if (reshade::invoke_addon_event<reshade::addon_event::update_texture_region_command>(
-						this,
-						reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
-						to_handle(pDstResource),
-						DstSubresource,
-						reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
+					this,
+					reshade::api::subresource_data { const_cast<void *>(pSrcData), SrcRowPitch, SrcDepthPitch },
+					to_handle(pDstResource),
+					DstSubresource,
+					reinterpret_cast<const reshade::api::subresource_box *>(pDstBox)))
 					return;
 			}
 		}
@@ -1462,16 +1462,16 @@ void    STDMETHODCALLTYPE D3D11DeviceContext::ClearView(ID3D11View *pView, const
 			return;
 	}
 	else
-	if (com_ptr<ID3D11DepthStencilView> dsv;
-		SUCCEEDED(pView->QueryInterface(&dsv)))
+		if (com_ptr<ID3D11DepthStencilView> dsv;
+			SUCCEEDED(pView->QueryInterface(&dsv)))
 	{
 		// The 'ID3D11DeviceContext1::ClearView' API only works on depth-stencil views to depth-only resources (with no stencil component)
 		if (reshade::invoke_addon_event<reshade::addon_event::clear_depth_stencil_view>(this, to_handle(dsv.get()), Color, nullptr, NumRects, reinterpret_cast<const reshade::api::rect *>(pRect)))
 			return;
 	}
-	else
-	if (com_ptr<ID3D11UnorderedAccessView> uav;
-		SUCCEEDED(pView->QueryInterface(&uav)))
+		else
+			if (com_ptr<ID3D11UnorderedAccessView> uav;
+				SUCCEEDED(pView->QueryInterface(&uav)))
 	{
 		if (reshade::invoke_addon_event<reshade::addon_event::clear_unordered_access_view_float>(this, to_handle(uav.get()), Color, NumRects, reinterpret_cast<const reshade::api::rect *>(pRect)))
 			return;

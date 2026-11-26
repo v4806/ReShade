@@ -30,7 +30,7 @@ thread_local bool g_in_dxgi_runtime = false;
 // SpecialK uses this private data GUID to track the current swap chain color space, so do the same
 inline constexpr GUID SKID_SwapChainColorSpace = { 0x18b57e4, 0x1493, 0x4953, { 0xad, 0xf2, 0xde, 0x6d, 0x99, 0xcc, 0x5, 0xe5 } }; // {018B57E4-1493-4953-ADF2-DE6D99CC05E5}
 
-DXGISwapChain::DXGISwapChain(IDXGIFactory *factory, D3D10Device *device, IDXGISwapChain  *original) :
+DXGISwapChain::DXGISwapChain(IDXGIFactory *factory, D3D10Device *device, IDXGISwapChain *original) :
 	_orig(original),
 	_interface_version(0),
 	_direct3d_device(static_cast<ID3D10Device *>(device)),
@@ -56,7 +56,7 @@ DXGISwapChain::DXGISwapChain(IDXGIFactory *factory, D3D10Device *device, IDXGISw
 {
 	_interface_version = 1;
 }
-DXGISwapChain::DXGISwapChain(IDXGIFactory *factory, D3D11Device *device, IDXGISwapChain  *original) :
+DXGISwapChain::DXGISwapChain(IDXGIFactory *factory, D3D11Device *device, IDXGISwapChain *original) :
 	_orig(original),
 	_interface_version(0),
 	_direct3d_device(static_cast<ID3D11Device *>(device)),
