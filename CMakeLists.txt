@@ -69,6 +69,8 @@ set(RESHADE_SOURCE
   source/ini_file.hpp
   source/input.cpp
   source/input.hpp
+  source/mcp_server.cpp
+  source/mcp_server.hpp
   source/platform_utils.hpp
   source/runtime.cpp
   source/runtime.hpp
@@ -296,6 +298,8 @@ target_include_directories(
   PRIVATE
     res
     source
+    deps/nlohmann_json/single_include
+    deps/httplib
 )
 
 target_compile_definitions(
@@ -304,6 +308,9 @@ target_compile_definitions(
     RESHADE_GUI
     RESHADE_API_LIBRARY_EXPORT
     RESHADE_ADDON=2
+    JSON_NOEXCEPTION
+    JSON_USE_IMPLICIT_CONVERSIONS=0
+    CPPHTTPLIB_NO_EXCEPTIONS
     $<$<CXX_COMPILER_ID:MSVC>:RESHADE_LOCALIZATION>
     $<$<CONFIG:Debug>:RESHADE_VERBOSE_LOG>
     _GDI32_

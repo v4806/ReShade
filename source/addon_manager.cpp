@@ -9,6 +9,7 @@
 #include "addon_manager.hpp"
 #include "dll_log.hpp"
 #include "ini_file.hpp"
+#include "mcp_server.hpp"
 #include <algorithm> // std::find, std::find_if, std::remove, std::remove_if
 #include <Windows.h>
 
@@ -210,8 +211,8 @@ void reshade::load_addons()
 		}
 	}
 
-	// Get directory from where to load add-ons from
-	std::filesystem::path addon_search_path = g_reshade_base_path;
+	// Get directory from where to load add-ons from (defaults to the 'Addons' folder next to the ReShade DLL)
+	std::filesystem::path addon_search_path = g_reshade_base_path / L"Addons";
 	if (config.get("ADDON", "AddonPath", addon_search_path))
 		addon_search_path = g_reshade_base_path / addon_search_path;
 
@@ -537,6 +538,8 @@ void ReShadeUnregisterAddon(void *module)
 		const auto &last_event_callback = info->event_callbacks.back();
 		ReShadeUnregisterEvent(static_cast<reshade::addon_event>(last_event_callback.first), last_event_callback.second);
 	}
+
+	reshade::mcp::unregister_tools(module);
 
 #if RESHADE_GUI
 	// Unregister all overlay callbacks associated with this add-on

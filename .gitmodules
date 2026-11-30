@@ -37,3 +37,9 @@
 [submodule "stb_image_resize"]
 	path = deps/stb_image_resize
 	url = https://github.com/nothings/stb_image_resize
+[submodule "deps/nlohmann_json"]
+	path = deps/nlohmann_json
+	url = https://github.com/nlohmann/json.git
+[submodule "deps/httplib"]
+	path = deps/httplib
+	url = https://github.com/yhirose/cpp-httplib.git

@@ -8,9 +8,12 @@
 #include "ini_file.hpp"
 #include "hook_manager.hpp"
 #include "addon_manager.hpp"
+#include "mcp_server.hpp"
 #include <Windows.h>
 #include <Psapi.h>
 #include <delayimp.h> // Delay-load helpers
+#include <cstdio>
+#include <share.h> // SH_DENYWR
 
 // Export special symbol to identify modules as ReShade instances
 extern "C" __declspec(dllexport) const char *ReShadeVersion = VERSION_STRING_PRODUCT;
@@ -60,8 +63,8 @@ std::filesystem::path get_base_path(bool default_to_target_executable_path = fal
 	std::error_code ec;
 	std::filesystem::path path_override;
 
-	// Cannot use global config here yet, since it uses base path for look up, so look at config file next to target executable instead
-	if (reshade::ini_file(target_executable_parent_path / L"ReShade.ini").get("INSTALL", "BasePath", path_override) &&
+	// Look up the base path override from the config file (stored in the 'reshade_config' folder next to the ReShade DLL)
+	if (reshade::ini_file(reshade::global_config_path()).get("INSTALL", "BasePath", path_override) &&
 		resolve_path(path_override, ec, reshade_dll_parent_path) && std::filesystem::is_directory(path_override, ec))
 		return path_override;
 
@@ -91,6 +94,19 @@ std::filesystem::path get_module_path(HMODULE module)
 	return std::filesystem::path(buf, buf + GetModuleFileNameW(module, buf, ARRAYSIZE(buf)));
 }
 
+/// <summary>
+/// Expands any 8.3 short path name components to their full long form.
+/// </summary>
+static std::filesystem::path get_long_path(const std::filesystem::path &path)
+{
+	WCHAR long_path[32768];
+	const DWORD length = GetLongPathNameW(path.c_str(), long_path, ARRAYSIZE(long_path));
+	if (length == 0 || length >= ARRAYSIZE(long_path))
+		return path;
+
+	return std::filesystem::path(long_path, long_path + length);
+}
+
 #ifndef RESHADE_TEST_APPLICATION
 
 #ifndef NDEBUG
@@ -108,8 +124,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 			// Do NOT call 'DisableThreadLibraryCalls', since we are linking against the static CRT, which requires the thread notifications to work properly
 			// It does not do anything when static TLS is used anyway, which is the case (see https://docs.microsoft.com/windows/win32/api/libloaderapi/nf-libloaderapi-disablethreadlibrarycalls)
 			g_module_handle = hModule;
-			g_reshade_dll_path = get_module_path(hModule);
-			g_target_executable_path = get_module_path(nullptr);
+			g_reshade_dll_path = get_long_path(get_module_path(hModule));
+			g_target_executable_path = get_long_path(get_module_path(nullptr));
 
 			const std::filesystem::path module_name = g_reshade_dll_path.stem();
 
@@ -122,7 +138,14 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 			// UWP apps do not have write access to the application directory, so never default the base path to it for them
 			const bool default_base_to_target_executable_path = !is_d3d && !is_dxgi && !is_opengl && !is_dinput && !is_asi && !is_uwp_app();
 
-			g_reshade_base_path = get_base_path(default_base_to_target_executable_path);
+			// Always default the base path to the ReShade DLL directory, so relative resource paths are independent of the target application directory
+			g_reshade_base_path = get_base_path(false);
+
+			// Ensure the configuration directory exists, so that config and log files can be created on first launch
+			{
+				std::error_code ec;
+				std::filesystem::create_directories(reshade::global_config_path().parent_path(), ec);
+			}
 
 			const reshade::ini_file &config = reshade::global_config();
 
@@ -147,11 +170,23 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 				std::error_code ec;
 				if (!std::filesystem::exists(config.path(), ec))
 				{
+					// Create a default configuration file at the new config location instead of aborting on first launch
+					std::filesystem::create_directories(config.path().parent_path(), ec);
+
+					FILE *const file = _wfsopen(config.path().c_str(), L"w", SH_DENYWR);
+					if (file != nullptr)
+					{
+						fputs("; ReShade configuration file\n", file);
+						fclose(file);
+					}
+					else
+					{
 #ifndef NDEBUG
-					// Log was not yet opened at this point, so this only writes to debug output
-					reshade::log::message(reshade::log::level::warning, "ReShade was not enabled for '%s'! Aborting initialization ...", g_target_executable_path.u8string().c_str());
+						// Log was not yet opened at this point, so this only writes to debug output
+						reshade::log::message(reshade::log::level::error, "Failed to create configuration file '%s'!", config.path().u8string().c_str());
 #endif
-					return FALSE; // Make the 'LoadLibrary' call that loaded this instance fail
+						return FALSE;
+					}
 				}
 			}
 
@@ -354,7 +389,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 			if (std::vector<std::filesystem::path> addons;
 				config.get("ADDON", "LoadFromDllMain", addons))
 			{
-				std::filesystem::path addon_search_path = g_reshade_base_path;
+				std::filesystem::path addon_search_path = g_reshade_base_path / L"Addons";
 				if (config.get("ADDON", "AddonPath", addon_search_path))
 					addon_search_path = g_reshade_base_path / addon_search_path;
 
@@ -375,6 +410,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 	case DLL_PROCESS_DETACH:
 		{
 			reshade::log::message(reshade::log::level::info, "Exiting ...");
+
+			reshade::mcp::shutdown();
 
 #if RESHADE_ADDON >= 2
 			if (reshade::has_loaded_addons())

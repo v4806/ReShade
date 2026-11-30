@@ -120,12 +120,14 @@ void reshade::runtime::init_gui()
 	imgui_io.BackendFlags = ImGuiBackendFlags_HasMouseCursors | ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
 
 	ImGuiStyle &imgui_style = _imgui_context->Style;
-	// Disable rounding by default
-	imgui_style.GrabRounding = 0.0f;
-	imgui_style.FrameRounding = 0.0f;
-	imgui_style.ChildRounding = 0.0f;
-	imgui_style.ScrollbarRounding = 0.0f;
-	imgui_style.WindowRounding = 0.0f;
+	// Default rounded corners (can be changed in the settings)
+	imgui_style.GrabRounding = 4.0f;
+	imgui_style.FrameRounding = 4.0f;
+	imgui_style.ChildRounding = 4.0f;
+	imgui_style.ScrollbarRounding = 4.0f;
+	imgui_style.WindowRounding = 4.0f;
+	imgui_style.PopupRounding = 4.0f;
+	imgui_style.TabRounding = 4.0f;
 	imgui_style.WindowBorderSize = 0.0f;
 
 	// Restore previous context in case this was called from a new runtime being created from an add-on event triggered by an existing runtime
@@ -166,14 +168,17 @@ void reshade::runtime::build_font_atlas()
 		language.compare(0, 2, "tr") == 0 ||
 		language.compare(0, 2, "th") == 0)
 	{
-		// Microsoft Sans Serif
-		_default_font_path = L"C:\\Windows\\Fonts\\micross.ttf";
+		// Tahoma Bold
+		_default_font_path = L"C:\\Windows\\Fonts\\tahomabd.ttf";
 	}
 	else
 	if (language.compare(0, 2, "ja") == 0)
 	{
-		// Morisawa BIZ UDGothic Regular, available since Windows 10 October 2018 Update (1809) Build 17763.1
-		_default_font_path = L"C:\\Windows\\Fonts\\BIZ-UDGothicR.ttc";
+		// BIZ UDGothic Bold, available since Windows 10 October 2018 Update (1809) Build 17763.1
+		_default_font_path = L"C:\\Windows\\Fonts\\BIZ-UDGothicB.ttc";
+		// Fall back to Yu Gothic Bold if it does not exist
+		if (!std::filesystem::exists(_default_font_path, ec))
+			_default_font_path = L"C:\\Windows\\Fonts\\YuGothB.ttc";
 		// Fall back to MS Gothic if it does not exist
 		if (!std::filesystem::exists(_default_font_path, ec))
 			_default_font_path = L"C:\\Windows\\Fonts\\msgothic.ttc";
@@ -181,8 +186,8 @@ void reshade::runtime::build_font_atlas()
 	else
 	if (language.compare(0, 2, "ko") == 0)
 	{
-		// Malgun Gothic
-		_default_font_path = L"C:\\Windows\\Fonts\\malgun.ttf";
+		// Malgun Gothic Bold
+		_default_font_path = L"C:\\Windows\\Fonts\\malgunbd.ttf";
 	}
 	else
 	if (language.compare(0, 2, "zh") == 0)
@@ -190,8 +195,11 @@ void reshade::runtime::build_font_atlas()
 		// Simplified Chinese (zh-CN, zh-SG, ...)
 		if (language.find("HK") == std::string::npos && language.find("TW") == std::string::npos && language.find("Hant") == std::string::npos)
 		{
-			// Microsoft YaHei
-			_default_font_path = L"C:\\Windows\\Fonts\\msyh.ttc";
+			// Microsoft YaHei Bold
+			_default_font_path = L"C:\\Windows\\Fonts\\msyhbd.ttc";
+			// Fall back to Microsoft YaHei if it does not exist
+			if (!std::filesystem::exists(_default_font_path, ec))
+				_default_font_path = L"C:\\Windows\\Fonts\\msyh.ttc";
 			// Fall back to SimSun if it does not exist
 			if (!std::filesystem::exists(_default_font_path, ec))
 				_default_font_path = L"C:\\Windows\\Fonts\\simsun.ttc";
@@ -199,12 +207,22 @@ void reshade::runtime::build_font_atlas()
 		// Traditional Chinese (zh-HK, zh-TW, zh-Hant, ...)
 		else
 		{
-			// Microsoft JhengHei
-			_default_font_path = L"C:\\Windows\\Fonts\\msjh.ttc";
+			// Microsoft JhengHei Bold
+			_default_font_path = L"C:\\Windows\\Fonts\\msjhbd.ttc";
+			// Fall back to Microsoft JhengHei if it does not exist
+			if (!std::filesystem::exists(_default_font_path, ec))
+				_default_font_path = L"C:\\Windows\\Fonts\\msjh.ttc";
 			// Fall back to MingLiU if it does not exist
 			if (!std::filesystem::exists(_default_font_path, ec))
 				_default_font_path = L"C:\\Windows\\Fonts\\mingliu.ttc";
 		}
+	}
+	else
+	{
+		// All other languages default to Microsoft YaHei Bold
+		_default_font_path = L"C:\\Windows\\Fonts\\msyhbd.ttc";
+		if (!std::filesystem::exists(_default_font_path, ec))
+			_default_font_path = L"C:\\Windows\\Fonts\\msyh.ttc";
 	}
 #endif
 
@@ -245,6 +263,8 @@ void reshade::runtime::build_font_atlas()
 #if RESHADE_LOCALIZATION
 	// Add latin font
 	resolved_font_path = _latin_font_path;
+	if (resolved_font_path.empty())
+		resolved_font_path = L"C:\\Windows\\Fonts\\msyhbd.ttc";
 	if (!_default_font_path.empty())
 	{
 		if (!add_font_from_file(resolved_font_path, &cfg, ec))
@@ -270,6 +290,8 @@ void reshade::runtime::build_font_atlas()
 
 	// Add editor font
 	resolved_font_path = _editor_font_path.empty() ? _default_editor_font_path : _editor_font_path;
+	if (resolved_font_path.empty())
+		resolved_font_path = L"C:\\Windows\\Fonts\\msyhbd.ttc";
 	if (resolved_font_path != _font_path)
 	{
 		if (!add_font_from_file(resolved_font_path, nullptr, ec))
@@ -329,7 +351,7 @@ void reshade::runtime::load_config_gui(const ini_file &config)
 	config.get("STYLE", "EditorStyleIndex", _editor_style_index);
 	config.get("STYLE", "Font", _font_path);
 	config.get("STYLE", "FontSize", _font_size);
-	if (!config.get("STYLE", "FontScale", _imgui_context->Style.FontScaleMain) && _font_size == 13.0f)
+	if (!config.get("STYLE", "FontScale", _imgui_context->Style.FontScaleMain) && _font_size == 14.0f)
 		_imgui_context->Style.FontScaleMain = 0.0f;
 	config.get("STYLE", "FPSScale", _fps_scale);
 	config.get("STYLE", "FrameRounding", imgui_style.FrameRounding);
@@ -1695,7 +1717,7 @@ void reshade::runtime::draw_gui_home()
 		ImGui::EndDisabled();
 
 		ImGui::SetNextWindowPos(browse_button_pos + ImVec2(-_imgui_context->Style.WindowPadding.x, ImGui::GetFrameHeightWithSpacing()));
-		if (imgui::file_dialog("##browse", _file_selection_path, std::max(browse_button_width, 450.0f), { L".ini", L".txt" }, { _config_path, g_reshade_base_path / L"ReShade.ini" }))
+		if (imgui::file_dialog("##browse", _file_selection_path, std::max(browse_button_width, 450.0f), { L".ini", L".txt" }, { _config_path, reshade::global_config_path() }))
 		{
 			std::error_code ec;
 			resolve_path(_file_selection_path, ec);
@@ -2009,6 +2031,26 @@ void reshade::runtime::draw_gui_home()
 		}
 
 		ImGui::SetItemTooltip(_("Reload all effects into a more optimal representation that can give a performance boost, but disables variable tweaking."));
+
+		ImGui::SameLine();
+
+		if (ImGui::Button(ICON_FK_CARET_UP ICON_FK_CARET_DOWN))
+		{
+			const auto it = std::find_if(_global_preprocessor_definitions.begin(), _global_preprocessor_definitions.end(),
+				[](const std::pair<std::string, std::string> &definition) {
+					return definition.first == "RESHADE_DEPTH_INPUT_IS_UPSIDE_DOWN";
+				});
+
+			if (it != _global_preprocessor_definitions.end())
+				it->second = (it->second == "1") ? "0" : "1";
+			else
+				_global_preprocessor_definitions.emplace_back("RESHADE_DEPTH_INPUT_IS_UPSIDE_DOWN", "1");
+
+			save_config();
+			reload_effects();
+		}
+
+		ImGui::SetItemTooltip(_("Flip the rendering upside down, then reload all effects."));
 	}
 	else
 	{
@@ -2115,6 +2157,27 @@ void reshade::runtime::draw_gui_settings()
 		if (ImGui::Button(_("Clear effect cache"), ImVec2(ImGui::CalcItemWidth(), 0)))
 			clear_effect_cache();
 		ImGui::SetItemTooltip(_("Clear effect cache located in \"%s\"."), _effect_cache_path.u8string().c_str());
+
+		ImGui::Spacing();
+
+		modified |= ImGui::InputFloat(_("Startup delay"), &_startup_delay, 0.5f, 1.0f, "%.1f");
+		ImGui::SetItemTooltip(_(
+			"Delay (in seconds) before ReShade starts to interfere with the game after its window has appeared.\n"
+			"This can prevent crashes during the initial game startup, while rendering threads and pipelines are not stable yet.\n"
+			"Set to zero to disable. Takes effect on the next game start."));
+
+		modified |= ImGui::Checkbox(_("Enable MCP server"), &_mcp_enabled);
+		ImGui::SetItemTooltip(_("Starts a local Model Context Protocol endpoint that allows Codex to read and change ReShade settings."));
+
+		ImGui::BeginDisabled(!_mcp_enabled);
+		int mcp_port = _mcp_port;
+		if (ImGui::InputInt(_("MCP port"), &mcp_port) && mcp_port >= 1 && mcp_port <= 65535)
+		{
+			_mcp_port = static_cast<unsigned int>(mcp_port);
+			modified = true;
+		}
+		ImGui::EndDisabled();
+		ImGui::SetItemTooltip(_("Loopback-only MCP endpoint: http://127.0.0.1:%u/mcp"), _mcp_port);
 	}
 
 	if (ImGui::CollapsingHeader(_("Screenshots"), ImGuiTreeNodeFlags_DefaultOpen))
@@ -3254,7 +3317,7 @@ void reshade::runtime::draw_gui_addons()
 	ImGui::AlignTextToFramePadding();
 	ImGui::TextUnformatted(_("This build of ReShade has only limited add-on functionality."));
 #else
-	std::filesystem::path addon_search_path = L".\\";
+	std::filesystem::path addon_search_path = g_reshade_base_path / L"Addons";
 	config.get("ADDON", "AddonPath", addon_search_path);
 	if (imgui::directory_input_box(_("Add-on search path"), addon_search_path, _file_selection_path))
 		config.set("ADDON", "AddonPath", addon_search_path);

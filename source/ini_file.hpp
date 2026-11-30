@@ -280,6 +280,17 @@ namespace reshade
 		/// <returns>Reference to the cached data.</returns>
 		static ini_file &load_cache(const std::filesystem::path &path);
 
+		/// <summary>
+		/// Describes a single value in an INI file.
+		/// </summary>
+		using value_type = std::vector<std::string>;
+		/// <summary>
+		/// Describes a section of multiple key/value pairs in an INI file.
+		/// </summary>
+		using section_type = std::unordered_map<std::string, value_type>;
+
+		const std::unordered_map<std::string, section_type> &sections() const { return _sections; }
+
 	private:
 		template <typename T>
 		static const T convert(const std::vector<std::string> &values, size_t i)
@@ -308,20 +319,18 @@ namespace reshade
 				return i < values.size() ? std::filesystem::u8path(values[i]) : std::filesystem::path();
 		}
 
-		/// <summary>
-		/// Describes a single value in an INI file.
-		/// </summary>
-		using value_type = std::vector<std::string>;
-		/// <summary>
-		/// Describes a section of multiple key/value pairs in an INI file.
-		/// </summary>
-		using section_type = std::unordered_map<std::string, value_type>;
-
 		const std::filesystem::path _path;
 		std::unordered_map<std::string, section_type> _sections;
 		bool _modified = false;
 		std::filesystem::file_time_type _modified_at;
 	};
+
+	/// <summary>
+	/// Returns the path to the ReShade configuration file for the current target application.
+	/// It is stored in the 'reshade_config' folder next to the ReShade DLL and is named after
+	/// the target executable, e.g. 'reshade_config\Endfield.ini'.
+	/// </summary>
+	std::filesystem::path global_config_path();
 
 	/// <summary>
 	/// Global configuration that can be used for general settings that are not specific to an effect runtime instance.

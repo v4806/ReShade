@@ -12,6 +12,16 @@
 // Current version of the ReShade API
 #define RESHADE_API_VERSION 20
 
+struct reshade_mcp_tool_desc
+{
+	const char *name;
+	const char *description;
+	const char *input_schema;
+	void *user_data;
+};
+
+using reshade_mcp_tool_callback = bool(*)(const char *arguments_json, void *user_data, char *result_json, size_t *result_size);
+
 // Optionally import ReShade API functions when 'RESHADE_API_LIBRARY' is defined instead of using header-only mode
 #if defined(RESHADE_API_LIBRARY) || defined(RESHADE_API_LIBRARY_EXPORT)
 
@@ -42,6 +52,10 @@ RESHADE_API_LIBRARY_DECL void ReShadeRegisterOverlay(const char *title, void(*ca
 RESHADE_API_LIBRARY_DECL void ReShadeRegisterOverlayForAddon(void *module, const char *title, void(*callback)(reshade::api::effect_runtime *runtime));
 RESHADE_API_LIBRARY_DECL void ReShadeUnregisterOverlay(const char *title, void(*callback)(reshade::api::effect_runtime *runtime));
 RESHADE_API_LIBRARY_DECL void ReShadeUnregisterOverlayForAddon(void *module, const char *title, void(*callback)(reshade::api::effect_runtime *runtime));
+
+RESHADE_API_LIBRARY_DECL bool ReShadeRegisterMCPTool(const reshade_mcp_tool_desc *tool, reshade_mcp_tool_callback callback);
+RESHADE_API_LIBRARY_DECL bool ReShadeRegisterMCPToolForAddon(void *module, const reshade_mcp_tool_desc *tool, reshade_mcp_tool_callback callback);
+RESHADE_API_LIBRARY_DECL void ReShadeUnregisterMCPTools(void *module);
 
 RESHADE_API_LIBRARY_DECL bool ReShadeCreateEffectRuntime(reshade::api::device_api api, void *opaque_device, void *opaque_command_queue, void *opaque_swapchain, const char *config_path, reshade::api::effect_runtime **out_runtime);
 RESHADE_API_LIBRARY_DECL void ReShadeDestroyEffectRuntime(reshade::api::effect_runtime *runtime);
@@ -366,6 +380,46 @@ namespace reshade
 			GetProcAddress(internal::get_reshade_module_handle(), "ReShadeUnregisterOverlay"));
 		if (func != nullptr)
 			func(title, callback);
+#endif
+	}
+
+	/// <summary>
+	/// Registers a tool with the ReShade MCP server.
+	/// The callback runs on the render thread and receives a JSON object with the tool arguments.
+	/// It must write a UTF-8 JSON result into 'result_json' and update 'result_size' to the number of bytes written,
+	/// including the null terminator. The callback is invoked once per tool call with a result buffer of up to 4 MiB.
+	/// </summary>
+	inline bool register_mcp_tool(const reshade_mcp_tool_desc &tool, reshade_mcp_tool_callback callback)
+	{
+#if defined(RESHADE_API_LIBRARY)
+		return ReShadeRegisterMCPTool(&tool, callback);
+#else
+		const HMODULE reshade_module = internal::get_reshade_module_handle();
+		if (reshade_module == nullptr)
+			return false;
+
+		const auto func = reinterpret_cast<bool(*)(void *, const reshade_mcp_tool_desc *, reshade_mcp_tool_callback)>(
+			GetProcAddress(reshade_module, "ReShadeRegisterMCPToolForAddon"));
+		return func != nullptr && func(internal::get_current_module_handle(), &tool, callback);
+#endif
+	}
+
+	/// <summary>
+	/// Unregisters all MCP tools previously registered by this module.
+	/// </summary>
+	inline void unregister_mcp_tools()
+	{
+#if defined(RESHADE_API_LIBRARY)
+		ReShadeUnregisterMCPTools(nullptr);
+#else
+		const HMODULE reshade_module = internal::get_reshade_module_handle();
+		if (reshade_module == nullptr)
+			return;
+
+		const auto func = reinterpret_cast<void(*)(void *)>(
+			GetProcAddress(reshade_module, "ReShadeUnregisterMCPTools"));
+		if (func != nullptr)
+			func(internal::get_current_module_handle());
 #endif
 	}
 

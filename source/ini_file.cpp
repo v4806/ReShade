@@ -14,9 +14,18 @@
 static std::shared_mutex s_ini_cache_mutex;
 static std::unordered_map<std::filesystem::path::string_type, std::unique_ptr<reshade::ini_file>> s_ini_cache;
 
+std::filesystem::path reshade::global_config_path()
+{
+	// The config file is stored in the 'reshade_config' folder next to the ReShade DLL
+	// and is named after the target executable, e.g. 'reshade_config\Endfield.ini'.
+	std::filesystem::path config_name = g_target_executable_path.filename();
+	config_name.replace_extension(L".ini");
+	return g_reshade_dll_path.parent_path() / L"reshade_config" / config_name;
+}
+
 reshade::ini_file &reshade::global_config()
 {
-	return ini_file::load_cache(g_reshade_base_path / L"ReShade.ini");
+	return ini_file::load_cache(global_config_path());
 }
 
 reshade::ini_file::ini_file(const std::filesystem::path &path) : _path(path)
@@ -129,6 +138,9 @@ bool reshade::ini_file::save()
 	_modified = false;
 
 	std::error_code ec;
+	// Ensure the parent directory exists, since the configuration directory may not exist yet on the first run
+	if (!_path.parent_path().empty())
+		std::filesystem::create_directories(_path.parent_path(), ec);
 	const std::filesystem::file_time_type modified_at = std::filesystem::last_write_time(_path, ec);
 	if (!ec && (modified_at - _modified_at) > std::chrono::seconds(2))
 		return false; // File exists and was modified on disk and therefore may have different data, so cannot save

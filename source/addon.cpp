@@ -10,7 +10,11 @@
 #include "runtime.hpp"
 #include "dll_log.hpp"
 #include "ini_file.hpp"
+#include "mcp_server.hpp"
+#include <Windows.h>
 #include <cstring> // std::strlen
+
+extern HMODULE g_module_handle;
 
 void ReShadeLogMessage([[maybe_unused]] void *module, int level, const char *message)
 {
@@ -112,6 +116,22 @@ void ReShadeSetConfigArray(void *, reshade::api::effect_runtime *runtime, const 
 	{
 		config.remove_key(section != nullptr ? section : std::string(), key != nullptr ? key : std::string());
 	}
+}
+
+bool ReShadeRegisterMCPTool(const reshade_mcp_tool_desc *tool, reshade_mcp_tool_callback callback)
+{
+	return reshade::mcp::register_tool(g_module_handle, tool, callback);
+}
+bool ReShadeRegisterMCPToolForAddon(void *module, const reshade_mcp_tool_desc *tool, reshade_mcp_tool_callback callback)
+{
+	if (module == nullptr || reshade::find_addon(module) == nullptr)
+		return false;
+
+	return reshade::mcp::register_tool(module, tool, callback);
+}
+void ReShadeUnregisterMCPTools(void *module)
+{
+	reshade::mcp::unregister_tools(module != nullptr ? module : g_module_handle);
 }
 
 #include "d3d9/d3d9_impl_device.hpp"

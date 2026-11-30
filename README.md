@@ -7,6 +7,10 @@ ReShade can optionally load **add-ons**, DLLs that make use of the ReShade API t
 
 The ReShade FX shader compiler contained in this repository is standalone, so can be integrated into other projects as well. Simply add all `source/effect_*.*` files to your project and use it similar to the [fxc example](tools/fxc.cpp).
 
+## MCP control
+
+This build can expose a loopback-only Model Context Protocol endpoint for Codex and other MCP clients. Enable it in the ReShade settings, then see [MCP.md](MCP.md) for client configuration and the available control surface.
+
 ## Building
 
 You'll need Visual Studio 2017 or higher to build ReShade. And Python in the PATH environment variable for the `glad` dependency to build.

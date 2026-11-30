@@ -297,10 +297,10 @@ reshade::runtime::runtime(api::swapchain *swapchain, api::command_queue *graphic
 	_start_time(std::chrono::high_resolution_clock::now()),
 	_last_present_time(_start_time),
 	_last_frame_duration(std::chrono::milliseconds(1)),
-	_effect_search_paths({ L".\\" }),
-	_texture_search_paths({ L".\\" }),
+	_effect_search_paths({ g_reshade_dll_path.parent_path() / L"reshade_shaders\\Shaders\\**" }),
+	_texture_search_paths({ g_reshade_dll_path.parent_path() / L"reshade_shaders\\Textures\\**" }),
 	_config_path(config_path),
-	_screenshot_path(L".\\"),
+	_screenshot_path(L"C:\\ScreenShot"),
 	_screenshot_name("%AppName% %Date% %Time%_%Count%"), // Ensure unique naming with screenshot count because users may request more than one screenshot per second
 	_screenshot_post_save_command_arguments("\"%TargetPath%\""),
 	_screenshot_post_save_command_working_directory(L".\\")
@@ -337,8 +337,8 @@ reshade::runtime::runtime(api::swapchain *swapchain, api::command_queue *graphic
 
 	check_for_update();
 
-	// Default shortcut PrtScrn
-	_screenshot_key_data[0] = 0x2C;
+	// Default screenshot shortcut: End
+	_screenshot_key_data[0] = 0x23;
 
 #if RESHADE_GUI
 	_timestamp_frequency = graphics_queue->get_timestamp_frequency();
@@ -1014,6 +1014,9 @@ void reshade::runtime::load_config()
 
 	config_get("GENERAL", "EffectSearchPaths", _effect_search_paths);
 	config_get("GENERAL", "PerformanceMode", _performance_mode);
+	config_get("GENERAL", "StartupDelay", _startup_delay);
+	config_get("MCP", "Enabled", _mcp_enabled);
+	config_get("MCP", "Port", _mcp_port);
 	config_get("GENERAL", "PreprocessorDefinitions", _global_preprocessor_definitions);
 	config_get("GENERAL", "SkipLoadingDisabledEffects", _effect_load_skipping);
 	config_get("GENERAL", "TextureSearchPaths", _texture_search_paths);
@@ -1023,11 +1026,11 @@ void reshade::runtime::load_config()
 	config_get("GENERAL", "PresetPath", _current_preset_path);
 	config_get("GENERAL", "PresetTransitionDuration", _preset_transition_duration);
 
-	// Fall back to temp directory if cache path does not exist
+	// Fall back to the 'Temp' folder next to the ReShade DLL if the cache path does not exist
 	std::error_code ec;
 	if (!resolve_path(_effect_cache_path, ec))
 	{
-		_effect_cache_path = std::filesystem::temp_directory_path(ec) / "ReShade";
+		_effect_cache_path = g_reshade_dll_path.parent_path() / L"Temp";
 		std::filesystem::create_directory(_effect_cache_path, ec);
 		if (ec)
 			log::message(log::level::error, "Failed to create effect cache directory '%s' with error code %d!", _effect_cache_path.u8string().c_str(), ec.value());
@@ -1036,9 +1039,9 @@ void reshade::runtime::load_config()
 	// Use startup preset instead of last selection
 	if (!_startup_preset_path.empty() && resolve_preset_path(_startup_preset_path, ec))
 		_current_preset_path = _startup_preset_path;
-	// Use default if the preset file does not exist yet
+	// Use the default preset in the ReShade directory if the configured preset file does not exist yet
 	else if (!resolve_preset_path(_current_preset_path, ec))
-		_current_preset_path = g_reshade_base_path / L"ReShadePreset.ini";
+		_current_preset_path = g_reshade_dll_path.parent_path() / L"Presets\\focus.ini";
 
 	std::vector<unsigned int> preset_key_data;
 	std::vector<std::filesystem::path> preset_shortcut_paths;
@@ -1091,6 +1094,9 @@ void reshade::runtime::save_config() const
 
 	config.set("GENERAL", "EffectSearchPaths", _effect_search_paths);
 	config.set("GENERAL", "PerformanceMode", _performance_mode);
+	config.set("GENERAL", "StartupDelay", _startup_delay);
+	config.set("MCP", "Enabled", _mcp_enabled);
+	config.set("MCP", "Port", _mcp_port);
 	config.set("GENERAL", "PreprocessorDefinitions", _global_preprocessor_definitions);
 	config.set("GENERAL", "SkipLoadingDisabledEffects", _effect_load_skipping);
 	config.set("GENERAL", "TextureSearchPaths", _texture_search_paths);
