@@ -991,11 +991,26 @@ void reshade::runtime::set_preprocessor_definition_for_effect(const char *effect
 	if (effect_name_in != nullptr)
 		effect_name = effect_name_in;
 
-	const int scope_mask =
+	int scope_mask =
 		effect_name.find('.') != std::string::npos ? EFFECT_SCOPE_FLAG :
 		effect_name.compare(0, 6, "PRESET") == 0 ? PRESET_SCOPE_FLAG :
 		effect_name.compare(0, 6, "GLOBAL") == 0 ? GLOBAL_SCOPE_FLAG :
 		EFFECT_SCOPE_FLAG | PRESET_SCOPE_FLAG | GLOBAL_SCOPE_FLAG;
+	if (is_global_only_preprocessor_definition(name))
+	{
+		effect_name.clear();
+		scope_mask = GLOBAL_SCOPE_FLAG;
+	}
+
+	// This definition is global-only. Drop any stale preset/effect copies
+	// before an API update can write the preset definition list.
+	for (auto &[definition_effect_name, definitions] : _preset_preprocessor_definitions)
+	{
+		definitions.erase(std::remove_if(definitions.begin(), definitions.end(),
+			[](const std::pair<std::string, std::string> &definition) {
+				return is_global_only_preprocessor_definition(definition.first);
+			}), definitions.end());
+	}
 	int scope_mask_updated = 0;
 
 	if (value == nullptr || *value == '\0')

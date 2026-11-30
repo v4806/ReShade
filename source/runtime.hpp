@@ -15,9 +15,15 @@
 #include <filesystem>
 #include <mutex>
 #include <shared_mutex>
+#include <string_view>
 
 namespace reshade
 {
+	inline bool is_global_only_preprocessor_definition(const std::string_view name)
+	{
+		return name == "RESHADE_DEPTH_INPUT_IS_UPSIDE_DOWN";
+	}
+
 	struct effect;
 	struct uniform;
 	struct texture;

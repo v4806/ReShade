@@ -1160,6 +1160,13 @@ void reshade::runtime::load_current_preset()
 	preset.get({}, "PreprocessorDefinitions", preset_preprocessor_definitions[{}]);
 	for (const effect &effect : _effects)
 		preset.get(effect.source_file.filename().u8string(), "PreprocessorDefinitions", preset_preprocessor_definitions[effect.source_file.filename().u8string()]);
+	for (auto &[definition_effect_name, definitions] : preset_preprocessor_definitions)
+	{
+		definitions.erase(std::remove_if(definitions.begin(), definitions.end(),
+			[](const std::pair<std::string, std::string> &definition) {
+				return is_global_only_preprocessor_definition(definition.first);
+			}), definitions.end());
+	}
 
 	// Recompile effects if preprocessor definitions have changed or running in performance mode (in which case all preset values are compile-time constants)
 	if (_reload_remaining_effects != 0 && (!_is_in_preset_transition || _last_preset_switching_time == _last_present_time)) // ... unless this is the 'load_current_preset' call in 'update_effects' or the call every frame during preset transition
@@ -1335,6 +1342,15 @@ void reshade::runtime::save_current_preset(ini_file &preset) const
 {
 	assert(!_is_in_preset_transition);
 
+	auto preset_preprocessor_definitions = _preset_preprocessor_definitions;
+	for (auto &[definition_effect_name, definitions] : preset_preprocessor_definitions)
+	{
+		definitions.erase(std::remove_if(definitions.begin(), definitions.end(),
+			[](const std::pair<std::string, std::string> &definition) {
+				return is_global_only_preprocessor_definition(definition.first);
+			}), definitions.end());
+	}
+
 	// Build list of active techniques and effects
 	std::set<size_t> effect_list;
 	std::vector<std::string> technique_list;
@@ -1370,8 +1386,8 @@ void reshade::runtime::save_current_preset(ini_file &preset) const
 
 	preset.set({}, "Techniques", std::move(technique_list));
 
-	if (const auto preset_it = _preset_preprocessor_definitions.find({});
-		preset_it != _preset_preprocessor_definitions.end() && !preset_it->second.empty())
+	if (const auto preset_it = preset_preprocessor_definitions.find({});
+		preset_it != preset_preprocessor_definitions.end() && !preset_it->second.empty())
 		preset.set({}, "PreprocessorDefinitions", preset_it->second);
 	else
 		preset.remove_key({}, "PreprocessorDefinitions");
@@ -1386,8 +1402,8 @@ void reshade::runtime::save_current_preset(ini_file &preset) const
 
 		const std::string effect_name = effect.source_file.filename().u8string();
 
-		if (const auto preset_it = _preset_preprocessor_definitions.find(effect_name);
-			preset_it != _preset_preprocessor_definitions.end() && !preset_it->second.empty())
+		if (const auto preset_it = preset_preprocessor_definitions.find(effect_name);
+			preset_it != preset_preprocessor_definitions.end() && !preset_it->second.empty())
 			preset.set(effect_name, "PreprocessorDefinitions", preset_it->second);
 		else
 			preset.remove_key(effect_name, "PreprocessorDefinitions");
