@@ -1,0 +1,42 @@
+{
+  "name": "reshade-mcp",
+  "version": "0.1.1",
+  "description": "Read and control a running ReShade runtime and ReshadeEffectShaderToggler through the local ReShade MCP server, including evidence-based UI and 3D shader classification.",
+  "author": {
+    "name": "v4806"
+  },
+  "homepage": "https://github.com/v4806/ReShade",
+  "repository": "https://github.com/v4806/ReShade",
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "reshade",
+    "rest",
+    "shader",
+    "mcp",
+    "game-modding"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "ReShade MCP",
+    "shortDescription": "Control ReShade and REST through local MCP",
+    "longDescription": "Connects Codex to the ReShade MCP server for live runtime configuration, effects, techniques, uniforms, toggle groups, shader hashes, shader hunting, draw-state UI/3D classification, constants, texture bindings and REST persistence.",
+    "developerName": "v4806",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Local",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/v4806/ReShade",
+    "brandColor": "#E6533C",
+    "composerIcon": "./assets/main_icon.png",
+    "logo": "./assets/main_icon.svg",
+    "defaultPrompt": [
+      "Inspect the active ReShade runtime and list REST toggle groups.",
+      "Add these shader hashes to the selected REST group and read them back.",
+      "Save the current REST groups and verify the saved file."
+    ]
+  }
+}

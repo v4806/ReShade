@@ -1,0 +1,20 @@
+{
+  "name": "reshade-local",
+  "interface": {
+    "displayName": "ReShade Local"
+  },
+  "plugins": [
+    {
+      "name": "reshade-mcp",
+      "source": {
+        "source": "local",
+        "path": "./plugins/reshade-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

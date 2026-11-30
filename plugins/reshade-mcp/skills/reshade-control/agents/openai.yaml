@@ -1,0 +1,15 @@
+interface:
+  display_name: "ReShade Control"
+  short_description: "Control live ReShade and REST through local MCP"
+  default_prompt: "Use $reshade-control to inspect the active ReShade runtime and REST groups."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "reshade"
+      description: "Local ReShade streamable HTTP MCP server"
+      transport: "streamable_http"
+      url: "http://127.0.0.1:19881/mcp"
+
+policy:
+  allow_implicit_invocation: true
