@@ -158,6 +158,21 @@ namespace reshade
 		/// Gets the character input as captured by 'WM_CHAR' for the current frame.
 		/// </summary>
 		const std::wstring &text_input() const { return _text_input; }
+#ifdef _WIN32
+		/// <summary>
+		/// Gets the current IME composition/pre-edit text for display in the active input field.
+		/// </summary>
+		const std::wstring &text_input_composition() const { return _ime_composition; }
+#endif
+
+#ifdef _WIN32
+		/// <summary>
+		/// Temporarily enables the window IME while an overlay text input is active.
+		/// </summary>
+		void set_text_input_active(bool active);
+		void set_text_input_position(int x, int y);
+		void set_overlay_cursor(bool active, bool text_input);
+#endif
 
 		/// <summary>
 		/// Set to <see langword="true"/> to prevent mouse input window messages from reaching the application.
@@ -210,6 +225,13 @@ namespace reshade
 
 	private:
 		static bool is_keyboard_layout_german();
+#ifdef _WIN32
+		void apply_text_input_active(bool active);
+		void apply_text_input_position(int x, int y);
+		void initialize_ime_tsf();
+		void shutdown_ime_tsf();
+		void apply_overlay_cursor(bool active, bool text_input);
+#endif
 
 		std::recursive_mutex _mutex;
 		window_handle _window;
@@ -224,6 +246,26 @@ namespace reshade
 		unsigned int _last_mouse_position[2] = {};
 		uint64_t _frame_count = 0; // Keep track of frame count to identify windows with a lot of rendering
 		std::wstring _text_input;
+#ifdef _WIN32
+		std::wstring _ime_composition;
+#endif
+		bool _ime_composing = false;
+		bool _ime_result_pending = false;
+#ifdef _WIN32
+		void *_ime_edit_window = nullptr;
+		void *_previous_focus = nullptr;
+		int _ime_input_pos_x = 0;
+		int _ime_input_pos_y = 0;
+		bool _ime_input_pos_valid = false;
+		void *_ime_tsf_state = nullptr;
+		void *_saved_game_cursor = nullptr;
+		bool _overlay_cursor_active = false;
+		bool _game_cursor_active = false;
+		bool _overlay_cursor_text_input = false;
+		bool _game_cursor_text_input = false;
+		int _overlay_cursor_show_calls = 0;
+		bool _text_input_active = false;
+#endif
 	};
 
 	class input_gamepad

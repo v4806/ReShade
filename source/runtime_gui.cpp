@@ -22,6 +22,8 @@
 #include <cstdlib> // std::strtol
 #include <cstring> // std::memcmp, std::memcpy
 #include <algorithm> // std::any_of, std::count_if, std::find, std::find_if, std::max, std::min, std::replace, std::rotate, std::search, std::swap, std::transform
+#include <iterator> // std::back_inserter
+#include <utf8/unchecked.h>
 
 extern bool resolve_path(std::filesystem::path &path, std::error_code &ec, const std::filesystem::path &base = g_reshade_base_path);
 
@@ -118,6 +120,7 @@ void reshade::runtime::init_gui()
 	imgui_io.IniFilename = nullptr;
 	imgui_io.ConfigFlags = ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
 	imgui_io.BackendFlags = ImGuiBackendFlags_HasMouseCursors | ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
+	_imgui_context->Viewports[0]->PlatformHandleRaw = get_hwnd();
 
 	ImGuiStyle &imgui_style = _imgui_context->Style;
 	// Default rounded corners (can be changed in the settings)
@@ -825,6 +828,12 @@ void reshade::runtime::draw_gui()
 	if (show_overlay != _show_overlay)
 		open_overlay(show_overlay, show_overlay_source);
 
+#ifdef _WIN32
+	if (!show_overlay && _primary_input_handler && _input != nullptr)
+		_input->set_overlay_cursor(false, false);
+#endif
+
+
 	const bool show_splash_window = _show_splash && (is_loading() || (_reload_count <= 1 && (_last_present_time - _last_reload_time) < std::chrono::seconds(5)) || (!_show_overlay && _tutorial_index == 0 && _input != nullptr));
 
 	// Do not show this message in the same frame the screenshot is taken (so that it won't show up on the GUI screenshot)
@@ -863,6 +872,9 @@ void reshade::runtime::draw_gui()
 	{
 		if (_primary_input_handler && _input != nullptr)
 		{
+#ifdef _WIN32
+			_input->set_text_input_active(false);
+#endif
 			_input->block_mouse_input(_block_input_next_frame);
 			_input->block_keyboard_input(_block_input_next_frame);
 			_input->block_mouse_cursor_warping(_block_input_next_frame);
@@ -882,7 +894,11 @@ void reshade::runtime::draw_gui()
 
 	if (_input != nullptr)
 	{
+#ifdef _WIN32
+		imgui_io.MouseDrawCursor = false;
+#else
 		imgui_io.MouseDrawCursor = _show_overlay && (!_should_save_screenshot || !_screenshot_save_gui);
+#endif
 
 		// Scale mouse position in case render resolution does not match the window size
 		unsigned int max_position[2];
@@ -1517,11 +1533,58 @@ void reshade::runtime::draw_gui()
 	// Disable keyboard shortcuts while typing into input boxes
 	_ignore_shortcuts |= ImGui::IsAnyItemActive();
 
+#ifdef _WIN32
+	if (_primary_input_handler && _input != nullptr)
+		_input->set_overlay_cursor(show_overlay, ImGui::GetMouseCursor() == ImGuiMouseCursor_TextInput);
+#endif
+
+	const bool wants_text_input = _input != nullptr && (imgui_io.WantTextInput || _imgui_context->PlatformImeData.WantTextInput);
+	if (_primary_input_handler && _input != nullptr)
+	{
+#ifdef _WIN32
+		_input->set_text_input_active(wants_text_input);
+		if (wants_text_input)
+		{
+			const ImVec2 input_position = _imgui_context->PlatformImeData.InputPos;
+			const float input_height = _imgui_context->Style.FontSizeBase * _imgui_context->Style.FontScaleMain + 2.0f * _imgui_context->Style.FramePadding.y;
+			_input->set_text_input_position(
+				static_cast<int>(input_position.x),
+				static_cast<int>(input_position.y + input_height + 2.0f));
+		}
+#endif
+	}
+
+#ifdef _WIN32
+	if (wants_text_input)
+	{
+		const std::wstring &composition = _input->text_input_composition();
+		if (!composition.empty())
+		{
+			std::string composition_utf8;
+			composition_utf8.reserve(composition.size());
+			utf8::unchecked::utf16to8(composition.begin(), composition.end(), std::back_inserter(composition_utf8));
+
+					const ImVec2 input_position = _imgui_context->PlatformImeData.InputPos;
+			const ImVec2 composition_size = ImGui::CalcTextSize(composition_utf8.c_str());
+			ImVec4 input_background = ImGui::GetStyleColorVec4(ImGuiCol_FrameBgActive);
+			input_background.w = 1.0f;
+			ImDrawList *const foreground = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+			foreground->AddRectFilled(
+				input_position + ImVec2(-2.0f, 0.0f),
+				input_position + ImVec2(composition_size.x + 4.0f, _imgui_context->PlatformImeData.InputLineHeight),
+				ImGui::GetColorU32(input_background), 2.0f);
+			foreground->AddText(
+				input_position, ImGui::GetColorU32(ImGuiCol_Text), composition_utf8.c_str());
+		}
+	}
+#endif
+
 	// Render ImGui widgets and windows
 	ImGui::Render();
 
 	if (_primary_input_handler && _input != nullptr)
 	{
+
 		const bool block_input = _input_processing_mode != 0 && (_show_overlay || _block_input_next_frame);
 		const bool block_mouse_input = block_input && (imgui_io.WantCaptureMouse || _input_processing_mode == 2);
 		const bool block_keyboard_input = block_input && (imgui_io.WantCaptureKeyboard || _input_processing_mode == 2);
