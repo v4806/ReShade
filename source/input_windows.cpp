@@ -30,6 +30,7 @@ static std::unordered_map<HWND, unsigned int> s_raw_input_windows;
 static std::unordered_map<HWND, std::weak_ptr<reshade::input>> s_windows;
 static RECT  s_last_clip_cursor = {};
 static bool  s_has_clip_cursor = false;
+static bool  s_was_foreground = false;
 static POINT s_last_cursor_position = {};
 static std::atomic<bool> s_block_mouse = false;
 static std::atomic<bool> s_block_keyboard = false;
@@ -37,6 +38,7 @@ static std::atomic<bool> s_block_cursor_warping = false;
 static std::atomic<bool> s_clip_cursor_override = false;
 static std::atomic<bool> s_overlay_cursor_override = false;
 static std::atomic<int> s_overlay_cursor_shape = 0;
+static std::atomic<HWND> s_active_ime_edit_window = nullptr;
 
 static UINT get_ime_input_message()
 {
@@ -54,6 +56,12 @@ static UINT get_overlay_cursor_message()
 {
 	static const UINT message = RegisterWindowMessageW(L"ReShade.Input.SetOverlayCursorHidden");
 	return message;
+}
+
+static bool is_overlay_ime_input_focused()
+{
+	const HWND edit_window = s_active_ime_edit_window.load();
+	return edit_window != nullptr && GetFocus() == edit_window;
 }
 namespace
 {
@@ -528,6 +536,24 @@ extern "C" HCURSOR WINAPI HookSetCursor(HCURSOR cursor)
 }
 
 extern "C" BOOL WINAPI HookClipCursor(const RECT *lpRect);
+
+static BOOL apply_clip_cursor_directly(const RECT *lpRect)
+{
+	static const auto trampoline = reshade::hooks::is_hooked(ClipCursor) ? reshade::hooks::call(HookClipCursor, ClipCursor) : ClipCursor;
+	return trampoline(lpRect);
+}
+
+static bool is_foreground_window_owned_by_current_process()
+{
+	const HWND foreground = GetForegroundWindow();
+	if (foreground == nullptr)
+		return false;
+
+	DWORD process_id = 0;
+	GetWindowThreadProcessId(foreground, &process_id);
+	return process_id == GetCurrentProcessId();
+}
+
 extern "C" auto WINAPI HookGetKeyState(int vKey) -> SHORT;
 extern "C" auto WINAPI HookGetAsyncKeyState(int vKey) -> SHORT;
 
@@ -615,7 +641,7 @@ bool reshade::input::handle_window_message(const void *message_data)
 	const bool is_ime_position_message = details.message == get_ime_position_message();
 	const bool is_overlay_cursor_message = details.message == get_overlay_cursor_message();
 
-	// Ignore messages that are not related to mouse, keyboard, IME or overlay IME state messages
+	// Ignore messages that are not related to mouse, keyboard, IME or overlay cursor state messages
 	if (details.message != WM_INPUT && !is_mouse_message && !is_keyboard_message && !is_ime_message && !is_ime_state_message && !is_ime_position_message && !is_overlay_cursor_message)
 		return false;
 
@@ -947,12 +973,33 @@ void reshade::input::next_frame()
 		[](const std::pair<HWND, std::weak_ptr<reshade::input>> &input_window) {
 			return !input_window.second.expired() && input_window.second.lock()->is_blocking_mouse_cursor_warping();
 		}));
+
+	const bool foreground = is_foreground_window_owned_by_current_process();
+	if (foreground && !s_was_foreground)
+	{
+		if (s_block_cursor_warping.load())
+		{
+			s_clip_cursor_override.store(true);
+			apply_clip_cursor_directly(nullptr);
+			reshade::log::message(reshade::log::level::info, "Overlay cursor clipping suspended after foreground transition.");
+		}
+		else if (s_has_clip_cursor)
+		{
+			s_clip_cursor_override.store(false);
+			const BOOL restore_result = apply_clip_cursor_directly(&s_last_clip_cursor);
+			RECT actual_clip = {};
+			const BOOL actual_result = GetClipCursor(&actual_clip);
+			reshade::log::message(reshade::log::level::info,
+				"Overlay cursor clipping reapplied after foreground transition requested (%ld,%ld-%ld,%ld), result = %d, actual = (%ld,%ld-%ld,%ld), actual result = %d.",
+				s_last_clip_cursor.left, s_last_clip_cursor.top, s_last_clip_cursor.right, s_last_clip_cursor.bottom,
+				restore_result, actual_clip.left, actual_clip.top, actual_clip.right, actual_clip.bottom, actual_result);
+		}
+	}
+	s_was_foreground = foreground;
 }
 
 void reshade::input::block_mouse_cursor_warping(bool enable)
 {
-	static const auto ClipCursor_trampoline = reshade::hooks::is_hooked(ClipCursor) ? reshade::hooks::call(HookClipCursor, ClipCursor) : ClipCursor;
-
 	if (enable)
 	{
 		if (!_block_cursor_warping)
@@ -974,23 +1021,31 @@ void reshade::input::block_mouse_cursor_warping(bool enable)
 		}
 
 		// Some games setup ClipCursor with a tiny area which could make the cursor stay in that area instead of the whole window.
-		ClipCursor_trampoline(nullptr);
+		if (is_foreground_window_owned_by_current_process())
+			apply_clip_cursor_directly(nullptr);
 	}
 	else if (_block_cursor_warping)
 	{
-		if (s_has_clip_cursor)
+		s_clip_cursor_override.store(false);
+
+		if (s_has_clip_cursor && is_foreground_window_owned_by_current_process())
 		{
-			ClipCursor_trampoline(&s_last_clip_cursor);
+			const BOOL restore_result = apply_clip_cursor_directly(&s_last_clip_cursor);
+			RECT actual_clip = {};
+			const BOOL actual_result = GetClipCursor(&actual_clip);
 			reshade::log::message(reshade::log::level::info,
-				"Overlay cursor clipping restored (%ld,%ld-%ld,%ld).",
-				s_last_clip_cursor.left, s_last_clip_cursor.top, s_last_clip_cursor.right, s_last_clip_cursor.bottom);
+				"Overlay cursor clipping restored requested (%ld,%ld-%ld,%ld), result = %d, actual = (%ld,%ld-%ld,%ld), actual result = %d.",
+				s_last_clip_cursor.left, s_last_clip_cursor.top, s_last_clip_cursor.right, s_last_clip_cursor.bottom,
+				restore_result, actual_clip.left, actual_clip.top, actual_clip.right, actual_clip.bottom, actual_result);
+		}
+		else if (s_has_clip_cursor)
+		{
+			reshade::log::message(reshade::log::level::info, "Overlay cursor clipping restore skipped because the window is not foreground.");
 		}
 		else
 		{
 			reshade::log::message(reshade::log::level::warning, "Overlay cursor clipping could not be restored because no clip rectangle was recorded.");
 		}
-
-		s_clip_cursor_override.store(false);
 	}
 
 	_block_cursor_warping = enable;
@@ -1363,6 +1418,7 @@ void reshade::input::apply_text_input_active(bool active)
 
 			_previous_focus = GetFocus();
 			const HWND focus_result = SetFocus(edit_window);
+			s_active_ime_edit_window.store(GetFocus() == edit_window ? edit_window : nullptr);
 			initialize_ime_tsf();
 
 			HIMC ime_context = ImmGetContext(edit_window);
@@ -1383,6 +1439,7 @@ void reshade::input::apply_text_input_active(bool active)
 	}
 	else
 	{
+		s_active_ime_edit_window.store(nullptr);
 		shutdown_ime_tsf();
 
 		const HWND edit_window = static_cast<HWND>(_ime_edit_window);
@@ -1645,16 +1702,23 @@ extern "C" BOOL WINAPI HookRegisterRawInputDevices(PCRAWINPUTDEVICE pRawInputDev
 
 extern "C" BOOL WINAPI HookClipCursor(const RECT *lpRect)
 {
-	const bool block_cursor = s_clip_cursor_override.load() || reshade::input::is_blocking_any_mouse_input() || reshade::input::is_blocking_any_mouse_cursor_warping();
+	const bool block_cursor = s_clip_cursor_override.load();
 
 	if (lpRect != nullptr)
 	{
+		const bool changed = !s_has_clip_cursor || s_last_clip_cursor.left != lpRect->left || s_last_clip_cursor.top != lpRect->top || s_last_clip_cursor.right != lpRect->right || s_last_clip_cursor.bottom != lpRect->bottom;
 		// Zero-width/height rectangles are valid for games that lock the cursor to a point.
 		s_last_clip_cursor = *lpRect;
 		s_has_clip_cursor = true;
+		if (changed)
+			reshade::log::message(reshade::log::level::info,
+				"Game ClipCursor set (%ld,%ld-%ld,%ld).",
+				lpRect->left, lpRect->top, lpRect->right, lpRect->bottom);
 	}
 	else if (!block_cursor)
 	{
+		if (s_has_clip_cursor)
+			reshade::log::message(reshade::log::level::info, "Game ClipCursor cleared.");
 		s_last_clip_cursor = RECT {};
 		s_has_clip_cursor = false;
 	}
@@ -1707,7 +1771,7 @@ extern "C" auto WINAPI HookGetKeyState(int vKey) -> SHORT
 	// Valid keyboard keys are between 8 and 255
 	if ((vKey & 0xF8) != 0)
 	{
-		if (reshade::input::is_blocking_any_keyboard_input())
+		if (reshade::input::is_blocking_any_keyboard_input() && !is_overlay_ime_input_focused())
 			return 0;
 	}
 	else if (vKey >= VK_LBUTTON && vKey <= VK_XBUTTON2)
@@ -1725,7 +1789,7 @@ extern "C" auto WINAPI HookGetAsyncKeyState(int vKey) -> SHORT
 	// Valid keyboard keys are between 8 and 255
 	if ((vKey & 0xF8) != 0)
 	{
-		if (reshade::input::is_blocking_any_keyboard_input())
+		if (reshade::input::is_blocking_any_keyboard_input() && !is_overlay_ime_input_focused())
 			return 0;
 	}
 	else if (vKey >= VK_LBUTTON && vKey <= VK_XBUTTON2)
@@ -1746,7 +1810,7 @@ extern "C" BOOL WINAPI HookGetKeyboardState(PBYTE lpKeyState)
 	{
 		if (reshade::input::is_blocking_any_mouse_input())
 			std::memset(lpKeyState, 0, 7);
-		if (reshade::input::is_blocking_any_keyboard_input())
+		if (reshade::input::is_blocking_any_keyboard_input() && !is_overlay_ime_input_focused())
 			std::memset(lpKeyState + 7, 0, 256 - 7);
 	}
 
