@@ -3259,16 +3259,40 @@ void reshade::runtime::draw_gui_log()
 }
 void reshade::runtime::draw_gui_about()
 {
-	ImGui::TextUnformatted("ReShade " VERSION_STRING_PRODUCT);
+	const char *const version_text = "ReShade " VERSION_STRING_PRODUCT;
+	constexpr const char *project_url = "https://github.com/v4806/ReShade";
+	const float content_width = ImGui::GetContentRegionAvail().x;
+	const float version_width = ImGui::CalcTextSize(version_text).x;
+	const float url_width = ImGui::CalcTextSize(project_url).x;
+	const bool link_on_same_line = content_width >= version_width + url_width + ImGui::GetStyle().ItemSpacing.x;
 
-	ImGui::SameLine(ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("https://reshade.me").x, ImGui::GetStyle().ItemSpacing.x);
-	ImGui::TextLinkOpenURL("https://reshade.me");
+	ImGui::TextUnformatted(version_text);
+	if (link_on_same_line)
+		ImGui::SameLine(content_width - url_width, ImGui::GetStyle().ItemSpacing.x);
+	ImGui::TextLinkOpenURL(project_url);
 
 	ImGui::Separator();
 
 	ImGui::PushTextWrapPos();
 
 	ImGui::TextUnformatted(_("Developed and maintained by crosire."));
+	ImGui::TextUnformatted(_("This unofficial fork is maintained by v4806."));
+	ImGui::TextUnformatted(_("This unofficial fork includes the following user-visible changes:"));
+
+	const auto bullet_text = [](const char *text) {
+		ImGui::Bullet();
+		ImGui::SameLine();
+		ImGui::TextWrapped("%s", text);
+	};
+	bullet_text(_("Configuration and resource folders: each target program's settings are stored in the reshade_config\\<target executable>.ini file next to the ReShade DLL; Addons, reshade_shaders\\Shaders, and reshade_shaders\\Textures are the default folders, screenshots are saved to C:\\ScreenShot, and relative paths use the DLL directory by default."));
+	bullet_text(_("Startup delay: the Settings tab can set a delay after the game window appears before ReShade intervenes (default: 15 seconds; set to 0 to disable)."));
+	bullet_text(_("Depth orientation: the Home tab has a Toggle Upside Down button, and depth input is flipped upside down by default."));
+	bullet_text(_("MCP control: the Settings tab can enable a loopback-only MCP server on 127.0.0.1 (off by default, port 19881) to read or change effects, presets, uniforms, configuration, screenshots, and preprocessor definitions; add-ons can register their own MCP tools."));
+	bullet_text(_("Text input and cursor: overlay text fields show IME composition text, position the candidate window at the input, and improve switching between the overlay and game cursors."));
+	bullet_text(_("Interface defaults: rounded corners, a larger bold CJK font, tabbed variable groups, and the FPS counter in the bottom-right are enabled by default."));
+	bullet_text(_("Default shortcuts and screenshots: Delete toggles effects, Insert reloads, End takes a screenshot, Page Up / Page Down switch presets, and screenshots play camera.wav by default."));
+
+	ImGui::TextUnformatted(_("Open-source license texts are kept in their original English wording below."));
 	ImGui::TextUnformatted(_("This project makes use of several open source libraries, licenses of which are listed below:"));
 
 	if (ImGui::CollapsingHeader("ReShade", ImGuiTreeNodeFlags_DefaultOpen))

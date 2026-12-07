@@ -206,6 +206,17 @@ BEGIN
 41012 "MCP port"
 35397 "Loopback-only MCP endpoint: http://127.0.0.1:%u/mcp"
 
+58056 "This unofficial fork is maintained by v4806."
+10175 "This unofficial fork includes the following user-visible changes:"
+45627 "Configuration and resource folders: each target program's settings are stored in the reshade_config\\<target executable>.ini file next to the ReShade DLL; Addons, reshade_shaders\\Shaders, and reshade_shaders\\Textures are the default folders, screenshots are saved to C:\\ScreenShot, and relative paths use the DLL directory by default."
+28578 "Startup delay: the Settings tab can set a delay after the game window appears before ReShade intervenes (default: 15 seconds; set to 0 to disable)."
+2173 "Depth orientation: the Home tab has a Toggle Upside Down button, and depth input is flipped upside down by default."
+43169 "MCP control: the Settings tab can enable a loopback-only MCP server on 127.0.0.1 (off by default, port 19881) to read or change effects, presets, uniforms, configuration, screenshots, and preprocessor definitions; add-ons can register their own MCP tools."
+2111 "Text input and cursor: overlay text fields show IME composition text, position the candidate window at the input, and improve switching between the overlay and game cursors."
+2831 "Interface defaults: rounded corners, a larger bold CJK font, tabbed variable groups, and the FPS counter in the bottom-right are enabled by default."
+61218 "Default shortcuts and screenshots: Delete toggles effects, Insert reloads, End takes a screenshot, Page Up / Page Down switch presets, and screenshots play camera.wav by default."
+16389 "Open-source license texts are kept in their original English wording below."
+
 END
 
 #endif    // English (United States) resources
